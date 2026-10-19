@@ -506,7 +506,7 @@ sonde_daily <- estuary_sonde |>
   mutate(
     site      = site |> 
       str_squish() |> 
-      str_to_lower() |> 
+      str_to_lower() |> # makes everything in the site column lowercase
       str_replace_all(" ", "_"),
     timestamp = dmy_hm(timestamp),
     date      = as_date(timestamp)
@@ -522,10 +522,7 @@ sonde_daily <- estuary_sonde |>
 
 ```{r}
 # merge/left_join all datasets together 
-estuary_master <- estuary_catch_compiled |>
-  left_join(estuary_metadata,   by = "site") |>
-  left_join(dictionary_clean, by = join_by(species == common_name)) |>
-  left_join(sonde_daily,      by = c("site", "date"))
+view(estuary_master)
 ```
 
 
@@ -542,20 +539,72 @@ sum(is.na(dmy_hm(estuary_sonde$timestamp)))
 ```
 
 ```{r}
-# Make a publication-ready visualization of the estuary's ecology, using the master dataset.Include something about the families of fish. I dont really want anything to do with salinity or temperature 
-ggplot(estuary_master, aes(x = date, y = count, color = species)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(~ site) +
-  labs(
-    title = "Fish Counts Over Time by Family",
-    x = "Date",
-    y = "Count",
-    color = "Family"
-  ) +
-  theme_minimal()
+# Make a publication ready visual that incorporates the species, the xount, and can you facet it by site? 
 
+estuary_master %>% 
+  drop_na(count) %>% 
+  mutate( # this will rename the site and species names to be more publication ready
+    site = recode(site,
+      ross_mouth = "Ross River mouth",
+      lower_ross = "Lower Ross River",
+      mid_ross   = "Mid Ross River",
+      upper_ross = "Upper Ross River"
+    ),
+    species = recode(species,
+      barramundi    = "Barramundi",
+      bream         = "Bream",
+      flathead      = "Flathead",
+      mangrove_jack = "Mangrove jack"
+    )
+  ) %>% 
+  ggplot(aes(x = species, y = count)) +
+  geom_col(aes(fill = species)) +
+  facet_wrap(~ site) +
+  theme_minimal() +
+  theme_bw() +
+  scale_fill_grey(start = 0.2, end = 0.8) + # puts the publication in black and white 
+  labs(
+    title = "Species Counts by Site",
+    x = "Species",
+    y = "Count"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 ```
+```{r}
+# Can you mkae a a statistical summary table that displays the mean zone and standard deviation of fish counts and salinity for each species per zone 
+
+estuary_master %>%
+  drop_na(count, mean_salinity) %>% 
+  group_by(zone, species) %>% 
+  summarise(
+    mean_count = mean(count, na.rm = TRUE),
+    sd_count   = sd(count, na.rm = TRUE),
+    mean_salinity = mean(mean_salinity, na.rm = TRUE),
+    sd_salinity   = sd(mean_salinity, na.rm = TRUE),
+    .groups = "drop"
+  ) %>% 
+  arrange(zone, species)
+ # NEED TO FIX?check with kylar if this is what the SD salinity should look like 
+```
+
+```{r}
+# can you make me a multi-panel plot (faceted by species) showing fish abundance along the salintiy gradient, formatted to professional publication standards 
+estuary_master %>% 
+  drop_na(count, mean_salinity) %>% 
+  ggplot(aes(x = mean_salinity, y = count)) +
+  geom_point(aes(color = species), alpha = 0.7) +
+  geom_smooth(method = "lm", se = FALSE, color = "black") +
+  facet_wrap(~ species) +
+  theme_minimal() +
+  labs(
+    title = "Fish Abundance along Salinity Gradient",
+    x = "Mean Salinity (ppt)",
+    y = "Fish Count"
+  ) +
+  theme(legend.position = "none")
+```
+
+
 
 
