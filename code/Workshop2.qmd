@@ -592,17 +592,32 @@ estuary_master %>%
 # can you make me a multi-panel plot (faceted by species) showing fish abundance along the salintiy gradient, formatted to professional publication standards 
 estuary_master %>% 
   drop_na(count, mean_salinity) %>% 
+    mutate( # this will rename the site and species names to be more publication ready
+    site = recode(site,
+      ross_mouth = "Ross River mouth",
+      lower_ross = "Lower Ross River",
+      mid_ross   = "Mid Ross River",
+      upper_ross = "Upper Ross River"
+    ),
+    species = recode(species,
+      barramundi    = "Barramundi",
+      bream         = "Bream",
+      flathead      = "Flathead",
+      mangrove_jack = "Mangrove Jack"
+    )
+  ) %>% 
   ggplot(aes(x = mean_salinity, y = count)) +
   geom_point(aes(color = species), alpha = 0.7) +
   geom_smooth(method = "lm", se = FALSE, color = "black") +
   facet_wrap(~ species) +
   theme_minimal() +
+  theme_bw() +
   labs(
     title = "Fish Abundance along Salinity Gradient",
     x = "Mean Salinity (ppt)",
     y = "Fish Count"
   ) +
-  theme(legend.position = "none")
+  theme(legend.position = "none") + 
 ```
 
 
