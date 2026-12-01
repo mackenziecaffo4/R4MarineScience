@@ -1,7 +1,8 @@
 ---
-title: "Untitled"
-format: html
+title: "Workshop 1"
+Wformat: html
 editor: visual
+embed-resources: true
 ---
 ```{r}
 library(tidyverse)
@@ -15,7 +16,7 @@ acoustic_stream <- read_tsv(here::here("data/workshop1/acoustic_telemetry_stream
 
 fisheries_annual <- read_excel(here::here("data/workshop1/fish_catch_data.xlsx"), sheet = "Commercial_2026")
 ```
-
+This data allows us to import the data to view. 
 
 ```{r}
 # reading in the mangrove data 
@@ -89,6 +90,8 @@ biscoe_gentoo <- filter(penguins, species == "Gentoo" & island == "Biscoe")
 sub_islands <- filter(penguins, island %in% c("Dream", "Torgersen"))
 
 ```
+This chunk of code allowed us to inspect the data at a higher level (filtering and selecting) and to create new datasets based on the original dataset.
+
 
 ```{r}
 # Sort penguins by ascending body mass (Default setting: Smallest mass first)
@@ -104,7 +107,7 @@ stratified_morphology <- arrange(penguins, species, desc(bill_length_mm))
 
 ```{r}
 # Calculate a new morphological ratio in our environment using the mutate function 
-penguin_ratios <- penguins  |> 
+penguin_ratios <- penguins  %>%  
   mutate(body_mass_kg = body_mass_g / 1000,   # Convert grams to kilograms
          bill_ratio = bill_length_mm / bill_depth_mm  # Bill ratio
   )
@@ -133,7 +136,7 @@ print(species_mass_summary)
 
 ```{r}
 # Overcoming the missing value trap using na.rm = TRUE
-biological_signal <- penguins %>%
+biological_signal <- penguins %>% 
   group_by(species, sex) %>%
   summarise(
     sample_size = n(),                                     # Count total individuals per category
@@ -155,6 +158,7 @@ penguins_compare <- penguins %>%
     n = n(), 
     .groups = "drop") %>% 
   print()
+
 # pipe the same dataset into ggplot() to create a boxplot of body_mass_g by species, with the island variable mapped to fill or facet_wrap()
 penguins_compare %>%  
   ggplot(aes(x = species, y = mean_mass, colour = island)) +
@@ -198,5 +202,34 @@ mass_compare_plot
 
 
 ```
+
+
+```{r}
+# Create output folders (safe to re-run)
+dir.create(here::here("outputs", "figures"), recursive = TRUE, showWarnings = FALSE)
+dir.create(here::here("outputs", "tables"),  recursive = TRUE, showWarnings = FALSE)
+dir.create(here::here("Rdata"),              showWarnings = FALSE)
+
+# Save summary table as CSV and RDS
+write_csv(biological_signal, here::here("outputs", "tables", "penguin_species_mass_summary.csv"))
+saveRDS(biological_signal,   here::here("Rdata", "penguin_species_mass_summary.rds"))
+
+# Save the figure
+ggsave(here::here("outputs", "figures", "mass_compare_plot.png"),
+       plot = mass_compare_plot, width = 120, height = 120, units = "mm", dpi = 300)
+
+```
+
+
+```{r}
+
+```
+
+
+
+
+
+
+
 
 
