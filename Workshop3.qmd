@@ -1,0 +1,71 @@
+---
+title: "Workshop 3"
+format: html
+editor: visual
+---
+
+
+
+```{r}
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+library(readr)
+```
+
+# 3.2 Exercise 
+```{r}
+# importing the dataset that I need 
+bocas <- read_csv("code/bocas_fish_condition.csv")
+```
+
+3.3 Exercise 
+```{r}
+#checking the structure of the dataset
+bocas |> count(Species, Zone)
+
+# tidying the data 
+bocas <- bocas %>% 
+  drop_na(Kn, Total_length, Zone) |> # dropping anything that is NA
+  mutate(Zone = factor(Zone,
+                       levels = c("Outer bay", "Inner bay", "Inner bay disturbed")))
+
+# residuals of the linear model
+bocas <- bocas %>% 
+  group_by(Species) %>% 
+  mutate(abs_resid = abs(residuals(lm(Kn ~ Total_length * Zone)))) %>% 
+  ungroup()
+
+# conditions versus length 
+p_condition <- ggplot(bocas, aes(x = Total_length, y = Kn, colour = Zone)) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey30") +
+  geom_point(alpha = 0.7, size = 1.8) +
+  geom_smooth(method = "lm", colour = "black", fill = "grey60",
+              linewidth = 0.6, alpha = 0.25) +
+  facet_grid(Zone ~ Species, scales = "free_x") +
+  scale_colour_viridis_d(option = "D", begin = 0.1, end = 0.85) +
+  labs(x = "Total length (mm)", y = "Relative condition (Kn)") +
+  theme_classic(base_size = 12) +
+  theme(legend.position = "none",
+        strip.background = element_blank(),
+        strip.text.x = element_text(face = "italic"))
+
+p_condition
+
+# spread of residuals across zones
+p_resid <- ggplot(bocas, aes(x = Zone, y = abs_resid, colour = Zone, fill = Zone)) +
+  geom_boxplot(alpha = 0.25, outlier.shape = NA) +
+  geom_jitter(width = 0.15, alpha = 0.7, size = 1.6) +
+  facet_wrap(~ Species) +
+  scale_colour_viridis_d(option = "D", begin = 0.1, end = 0.85) +
+  scale_fill_viridis_d(option = "D", begin = 0.1, end = 0.85) +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 10)) +
+  labs(x = "Reef zone", y = "Absolute residuals (Kn − fitted)") +
+  theme_classic(base_size = 12) +
+  theme(legend.position = "none",
+        strip.background = element_blank(),
+        strip.text = element_text(face = "italic"))
+
+p_resid
+```
+
