@@ -8,6 +8,8 @@ embed-resources: true
 library(tidyverse)
 library(readxl)
 ```
+
+
 ```{r}
 # reading in all of the files from Workshop 1
 benthic_cover <- read_csv(here::here("data/workshop1/reef_cover_log.csv"))
