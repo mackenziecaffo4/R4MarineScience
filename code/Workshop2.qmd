@@ -2,6 +2,7 @@
 title: "Workshop 2"
 format: html
 editor: visual
+author: "Mackenzie Caffo"
 ---
 
 
