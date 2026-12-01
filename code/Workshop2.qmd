@@ -438,6 +438,7 @@ penguins_clean <- penguins_spatial %>%
 head(penguins_clean)
 ```
 
+
 ## 2.12 Keystone Exercise 
 
 ```{r}
@@ -502,16 +503,17 @@ dictionary_clean <- species_dictionary %>%
 
 ```{r}
 # clean the sonde dataset 
-sonde_daily <- estuary_sonde |>
+sonde_daily <- estuary_sonde %>% 
   mutate(
-    site      = site |> 
-      str_squish() |> 
-      str_to_lower() |> # makes everything in the site column lowercase
+    site = site %>% 
+      str_squish() %>% 
+      str_to_lower() %>% 
       str_replace_all(" ", "_"),
+    across(c(temperature, salinity, turbidity), \(x) na_if(x, -999)),  # hardware errors -> NA
     timestamp = dmy_hm(timestamp),
-    date      = as_date(timestamp)
-  ) |>
-  group_by(site, date) |>
+    date = as_date(timestamp)
+  ) %>% 
+  group_by(site, date) %>% 
   summarise(
     mean_temperature = mean(temperature, na.rm = TRUE),
     mean_salinity    = mean(salinity,    na.rm = TRUE),
@@ -521,105 +523,51 @@ sonde_daily <- estuary_sonde |>
 ```
 
 ```{r}
-# merge/left_join all datasets together 
-view(estuary_master)
+# Switching the scientific names to scientific names, and joining together the metadata and water quality
+estuary_master <- estuary_catch_compiled %>% 
+  left_join(dictionary_clean, by = join_by(species == common_name)) %>% 
+  select(site, date, scientific_name, count) %>% 
+  complete(nesting(site, date), scientific_name) %>%   # every species at every sampled site-day
+  mutate(count = coalesce(count, 0)) %>%               # NA from complete() -> 0
+  left_join(estuary_metadata, by = join_by(site)) %>% 
+  left_join(sonde_daily, by = join_by(site, date))
 ```
 
 
 ```{r}
-# confirming if my datasets combined correctly 
-nrow(estuary_catch_compiled)
-nrow(estuary_master)
-
-sum(is.na(estuary_master$zone))
-sum(is.na(estuary_master$scientific_name))
-sum(is.na(estuary_master$mean_temperature))
-
-sum(is.na(dmy_hm(estuary_sonde$timestamp)))
-```
-
-```{r}
-# Make a publication ready visual that incorporates the species, the xount, and can you facet it by site? 
-
-estuary_master %>% 
-  drop_na(count) %>% 
-  mutate( # this will rename the site and species names to be more publication ready
-    site = recode(site,
-      ross_mouth = "Ross River mouth",
-      lower_ross = "Lower Ross River",
-      mid_ross   = "Mid Ross River",
-      upper_ross = "Upper Ross River"
-    ),
-    species = recode(species,
-      barramundi    = "Barramundi",
-      bream         = "Bream",
-      flathead      = "Flathead",
-      mangrove_jack = "Mangrove jack"
-    )
-  ) %>% 
-  ggplot(aes(x = species, y = count)) +
-  geom_col(aes(fill = species)) +
-  facet_wrap(~ site) +
-  theme_minimal() +
-  theme_bw() +
-  scale_fill_grey(start = 0.2, end = 0.8) + # puts the publication in black and white 
-  labs(
-    title = "Species Counts by Site",
-    x = "Species",
-    y = "Count"
-  ) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
-
-```
-```{r}
-# Can you mkae a a statistical summary table that displays the mean zone and standard deviation of fish counts and salinity for each species per zone 
-
-estuary_master %>%
+# finding the mean, SD and SE of fish count and salinity per species per zone
+estuary_summary <- estuary_master %>% 
   drop_na(count, mean_salinity) %>% 
-  group_by(zone, species) %>% 
+  group_by(zone, scientific_name) %>% 
   summarise(
-    mean_count = mean(count, na.rm = TRUE),
-    sd_count   = sd(count, na.rm = TRUE),
-    mean_salinity = mean(mean_salinity, na.rm = TRUE),
-    sd_salinity   = sd(mean_salinity, na.rm = TRUE),
+    n          = n(),
+    mean_count = mean(count),
+    sd_count   = sd(count),
+    se_count   = sd_count / sqrt(n),
+    mean_sal   = mean(mean_salinity),
+    sd_sal     = sd(mean_salinity),
+    se_sal     = sd_sal / sqrt(n),
     .groups = "drop"
   ) %>% 
-  arrange(zone, species)
- # NEED TO FIX?check with kylar if this is what the SD salinity should look like 
+  arrange(zone, scientific_name)
+
+estuary_summary
 ```
 
 ```{r}
-# can you make me a multi-panel plot (faceted by species) showing fish abundance along the salintiy gradient, formatted to professional publication standards 
+# making a publication worthy graph 
 estuary_master %>% 
-  drop_na(count, mean_salinity) %>% 
-    mutate( # this will rename the site and species names to be more publication ready
-    site = recode(site,
-      ross_mouth = "Ross River mouth",
-      lower_ross = "Lower Ross River",
-      mid_ross   = "Mid Ross River",
-      upper_ross = "Upper Ross River"
-    ),
-    species = recode(species,
-      barramundi    = "Barramundi",
-      bream         = "Bream",
-      flathead      = "Flathead",
-      mangrove_jack = "Mangrove Jack"
-    )
-  ) %>% 
+  drop_na(count, mean_salinity) %>% # drops all the NAs in the datast 
+  mutate(site = factor(site,
+                       levels = c("upper_ross", "mid_ross", "lower_ross", "ross_mouth"),
+                       labels = c("Upper Ross", "Mid Ross", "Lower Ross", "Ross mouth"))) %>% 
   ggplot(aes(x = mean_salinity, y = count)) +
-  geom_point(aes(color = species), alpha = 0.7) +
-  geom_smooth(method = "lm", se = FALSE, color = "black") +
-  facet_wrap(~ species) +
+  geom_point(aes(colour = site), alpha = 0.7) +
+  geom_smooth(method = "lm", se = FALSE, colour = "black") +
+  facet_wrap(~ scientific_name) + # faceting by scientific name
+  scale_colour_viridis_d(name = "Site (upstream to downstream)") +
   theme_minimal() +
-  theme_bw() +
-  labs(
-    title = "Fish Abundance along Salinity Gradient",
-    x = "Mean Salinity (ppt)",
-    y = "Fish Count"
-  ) +
-  theme(legend.position = "none") + 
+  theme(strip.text = element_text(face = "italic")) +
+  labs(title = "Fish abundance along the Ross River salinity gradient",
+       x = "Mean daily salinity (ppt)", y = "Fish count")
 ```
-
-
-
-
