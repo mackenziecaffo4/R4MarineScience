@@ -4,8 +4,6 @@ format: html
 editor: visual
 ---
 
-
-
 ```{r}
 library(tidyverse)
 library(ggplot2)
@@ -20,6 +18,20 @@ bocas <- read_csv("code/bocas_fish_condition.csv")
 ```
 
 3.3 Exercise 
+
+What was wrong with the graph I choose: 
+1. Panels (b) and (d) are mislabelled: the x-axis says "Total Length (mm)" when it actually shows reef zone.
+2. Scales were hard to compare 
+3. A lot of clutter - I would reccomend putting it into two separate graphs to mkae it more clear to the reader.
+
+```{r}
+# original jpeg 
+#| label: fig-original
+#| fig-cap: "Original Figure 2 from Clever et al. (2025)."
+#| out-width: "80%"
+knitr::include_graphics("code/Original_Figure.jpeg")
+```
+
 ```{r}
 #checking the structure of the dataset
 bocas |> count(Species, Zone)
@@ -68,4 +80,15 @@ p_resid <- ggplot(bocas, aes(x = Zone, y = abs_resid, colour = Zone, fill = Zone
 
 p_resid
 ```
+
+Figure 1 Caption: 
+Relative condition (Kn) as a function of total length for two coral reef fishes across three reef zones in Bocas del Toro, Panama. Rows show reef zone (outer bay, inner bay, inner bay disturbed) and columns show species (Chaetodon capistratus, left; Hypoplectrus puella, right). Each point is an individual fish, colored by reef zone (viridis palette, which is color-blind safe). Black lines are linear regressions of Kn on total length (mm), with grey bands showing 95% confidence intervals. The dashed horizontal line marks Kn = 1, where observed condition equals that predicted from the length-weight relationship; values above 1 indicate better-than-expected condition and values below 1 indicate poorer condition. Sample sizes were [n = X, Y, Z] for C. capistratus and [n = X, Y, Z] for H. puella in the outer bay, inner bay and disturbed inner bay, respectively. Data are from Clever et al. (2025), available at Dryad (https://doi.org/10.5061/dryad.qz612jmpz).
+
+Figure 2 caption: 
+Variation in individual condition among reef zones for two coral reef fishes in Bocas del Toro, Panama. Boxplots show the absolute residuals (|Kn − fitted|) from a linear model of relative condition (Kn) on total length, reef zone and their interaction, fitted separately for each species. Larger absolute residuals indicate greater variation in condition among individuals within a zone. Each point is an individual fish, jittered horizontally to reduce overlap. Boxes show the median and interquartile range, and whiskers extend to 1.5 × the interquartile range. Both panels share the same y-axis to allow direct comparison between species. Sample sizes were [n = X, Y, Z] for Chaetodon capistratus and [n = X, Y, Z] for Hypoplectrus puella in the outer bay, inner bay and disturbed inner bay, respectively. Data are from Clever et al. (2025), available at Dryad (https://doi.org/10.5061/dryad.qz612jmpz).
+
+
+
+
+
 
