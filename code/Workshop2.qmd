@@ -1,8 +1,9 @@
 ---
 title: "Workshop 2"
-format: html
-editor: visual
 author: "Mackenzie Caffo"
+format:
+  html:
+    embed-resources: true
 ---
 
 
