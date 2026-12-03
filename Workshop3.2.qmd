@@ -1,0 +1,98 @@
+---
+title: "Workshop 3.2"
+author: "Mackenzie Caffo"
+format: html
+editor: visual
+---
+
+## Importing dataset
+
+```{r}
+library(tidyverse)
+library(readr)
+fishing <- read_csv("Workshop3_files/fishing_annual_species.csv")
+```
+
+```{r}
+# cleaning the data 
+fishing_clean <- fishing %>% 
+  filter(YearType == "Calendar") %>%
+  mutate(Year = as.numeric(Year)) %>% # Year is text because Financial years look like "2006-2007"
+  filter(Year < 2026) # I want only the completed years 
+```
+
+```{r}
+fishing_clean %>% 
+  filter(str_detect(SpeciesCommonName, regex("barramundi", ignore_case = TRUE))) %>% 
+  distinct(SpeciesCommonName)
+# checking to see if the filter only applies to barramundi 
+```
+
+```{r}
+# Build a table of annual barramundi catch, effort and catch rate for each region
+barra <- fishing_clean %>% 
+  filter(
+    SpeciesCommonName == "Barramundi",
+    Fishery == "Net",
+    Region != "QLD"
+  ) %>% 
+  group_by(Region, Year) %>% # Group by region and year so each calculation is done separately for each combination
+  summarise(
+    Catch_Kg = sum(Catch_Kg), # Total annual catch (kg) and total days fished for each region and year
+    Days = sum(Days),
+    .groups = "drop" # remove the grouping so later steps work on the whole table
+  ) %>% 
+
+  # calculating the CPUE for barramundi 
+  mutate(CPUE = Catch_Kg / Days)
+```
+
+```{r}
+ggplot(barra, aes(x = Year, y = CPUE, colour = Region)) +
+  geom_line() +
+  geom_point() +
+  scale_colour_viridis_d(
+    end = 0.8,
+    labels = c("East Coast" = "East Coast", "GOC" = "Gulf of Carpentaria")
+  ) +
+  labs(
+    x = "Year",
+    y = "Catch per day fished (kg)",
+    colour = "Region",
+    title = "Barramundi catch per day fished in the Queensland net fishery"
+  ) +
+  theme_classic()
+```
+
+## Briefing notes: Barramundi catch rates in Queensland's net fishery
+
+### Purpose
+
+Commercial net fishing effort for barramundi in Queensland has fallen sharply since 2007. I looked at whether catch per day fished has changed over the same period, and whether the pattern differs between the East Coast and the Gulf of Carpentaria.
+
+### Data and methods
+
+Data were downloaded from the Queensland Government QFISH commercial catch logbook database. The data were filtered to barramundi caught in the net fishery between 2007 and 2025. The partial 2026 year was excluded, and the statewide Queensland total was excluded to avoid double counting the East Coast and Gulf of Carpentaria. Catch per day fished was calculated as total annual catch (kg) divided by total days fished, using the tidyverse packages in R.
+
+### Key findings
+
+-   East Coast: Total catch fell from about 255 tonnes in 2007 to about 102 tonnes in 2025, and days fished fell from about 5,000 to 1,200. Catch per day stayed mostly between 50 and 75 kg from 2007 to 2022, apart from a one-year peak of about 109 kg in 2011, and then rose to about 84 kg by 2025.
+-   Gulf of Carpentaria: Days fished fell from about 8,400 to 2,600. Catch per day declined to about 66 kg in 2015, then rose steadily to about 236 kg in 2025.
+-   Licences: The number of licences reporting barramundi catch fell from 142 to 53 on the East Coast and from 82 to 35 in the Gulf of Carpentaria.
+
+### Interpretation
+
+In both regions, the decline in total catch has come with a large drop in fishing effort, not a drop in catch per day. On the East Coast, catch per day has been stable, so the fall in total catch appears to reflect less fishing rather than fewer fish being caught per day. In the of Carpentaria, catch per day has risen strongly as effort has declined.
+
+These rates should be read carefully. Catch per day is not the same as fish abundance. Fewer, more efficient operators, changes in when and where fishers operate, and management changes can all raise catch rates without any change in the stock. The 2011 peak in both regions is also unexplained by these data alone and would need further investigation before it is interpreted.
+
+### Limitations
+
+\- Catch rates come from commercial logbooks and reflect fisher behaviour as well as fish abundance.
+- Only two broad regions are available, so differences within each region are hidden.
+- The analysis does not adjust for closed seasons, licence buybacks or other regulation changes.
+- Days fished are recorded per species, so effort here means days on which barramundi were recorded, not total days at sea.
+
+### Management Reccomendation
+
+Managers should avoid treating the rise in Gulf catch rates as evidence of stock recovery without independent data, such as stock assessments or fishery-independent surveys. Continued monitoring of catch per day alongside effort would show whether the current pattern holds.
