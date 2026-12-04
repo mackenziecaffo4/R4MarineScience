@@ -1,8 +1,9 @@
 ---
 title: "Workshop 4"
 author: "Mackenzie Caffo"
-format: html
-editor: visual
+format:
+  html:
+    embed-resources: true
 ---
 
 ```{r}
