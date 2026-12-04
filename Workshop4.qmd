@@ -1,0 +1,71 @@
+---
+title: "Workshop 4"
+author: "Mackenzie Caffo"
+format: html
+editor: visual
+---
+
+```{r}
+library(sf)
+library(terra)
+library(tmap)
+```
+
+You can add options to executable code like this
+
+```{r}
+# reading in the data 
+dat <- read_csv("data/data-for-course/copepods_raw.csv")
+dat
+```
+
+```{r}
+# plotting the coordinates 
+ggplot(dat) + 
+  aes(x = longitude, y = latitude, color = richness_raw) +
+  geom_point()
+```
+
+```{r}
+# plotting the richness map 
+ggplot(dat, aes(x = latitude, y = richness_raw)) + 
+  stat_smooth() + 
+  geom_point()
+```
+
+```{r}
+# turning our data into a simple features collection 
+sdat <- st_as_sf(dat, coords = c("longitude", "latitude"), 
+                 crs = 5126)
+```
+
+```{r}
+crs5126 <- st_crs(5126)
+crs5126 # look at the whole CRS
+crs5126$Name # pull out just the name of the crs
+```
+
+```{r}
+# seeing what the WKT looks like 
+crs5126$wkt
+```
+
+```{r}
+sdat
+```
+
+```{r}
+# first time mapping the sf data 
+plot(sdat["richness_raw"])
+```
+
+```{r}
+plot(sdat)
+```
+
+## Using tmap 
+
+```{r}
+tm_shape(sdat) + 
+  tm_dots(col = "richness_raw")
+```
