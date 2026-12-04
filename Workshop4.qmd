@@ -9,6 +9,8 @@ editor: visual
 library(sf)
 library(terra)
 library(tmap)
+library(readr)
+library(tidyverse)
 ```
 
 You can add options to executable code like this
@@ -68,4 +70,39 @@ plot(sdat)
 ```{r}
 tm_shape(sdat) + 
   tm_dots(col = "richness_raw")
+
+```
+
+## Loading Shapefiles 
+
+Considered "undesirable" files.
+
+```{r}
+aus <- st_read("data/data-for-course/spatial-data/Aussie/Aussie.shp")
+```
+
+```{r}
+shelf <- st_read("data/data-for-course/spatial-data/aus_shelf/aus_shelf.shp")
+```
+
+```{r}
+# checking out the data 
+aus
+```
+
+## Mapping my polygons 
+
+```{r}
+tm_shape(shelf) + 
+  tm_polygons()
+```
+
+```{r}
+# adding features 
+tm_shape(shelf, bbox = sdat) + 
+  tm_polygons() +
+  tm_shape(aus) + 
+  tm_polygons() + 
+  tm_shape(sdat) + 
+  tm_dots()
 ```
